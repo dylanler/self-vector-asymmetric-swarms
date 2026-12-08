@@ -1,0 +1,12 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+
+.math-block {
+  font-family: "Georgia", "Cambria", serif;
+  font-style: italic;
+}
