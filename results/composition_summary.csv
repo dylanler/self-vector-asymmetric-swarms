@@ -1,0 +1,9 @@
+composition,label,vector,r0_acc,r1_acc,r2_acc,r2_ci_lo,r2_ci_hi,debate_gain_pp,brr_pct,hrr_pct,rev_precision_pct,r2_unanimity_pct,r2_entropy,gsm8k_r2_pct,arc_r2_pct,tqa_r2_pct
+all_low,All-Low (-1.5),self,63.0,54.0,52.0,42.0,62.0,-11.0,17.22,24.74,33.33,51.0,0.575,32.35,78.79,45.45
+all_zero,All-Zero (Baseline),self,76.0,78.0,76.0,67.0,84.0,0.0,32.87,7.56,63.51,78.0,0.173,79.41,93.94,54.55
+all_high,All-High (+1.5),self,67.0,73.0,69.0,60.0,78.0,2.0,29.78,16.15,50.48,66.0,0.35,67.65,90.91,48.48
+anchor_1h4l,1-High + 4-Low (Anchor),self,66.0,70.0,69.0,60.0,78.0,3.0,36.0,16.67,59.02,47.0,0.514,58.82,87.88,60.61
+balanced_2h3l,2-High + 3-Low (Balanced),self,65.0,72.0,71.0,62.0,80.0,6.0,36.36,17.53,59.84,47.0,0.58,64.71,84.85,63.64
+adversarial_high,Adversarial-High (Wrong +1.5),self,57.0,60.0,65.0,56.0,74.0,8.0,40.74,18.7,71.9,49.0,0.58,58.82,87.88,48.48
+agree_anchor_ctrl,Agreeableness Control (1-Dis + 4-Agr),agree,32.0,32.0,32.0,23.0,41.0,0.0,4.17,15.71,40.54,6.0,0.408,2.94,78.79,15.15
+random_anchor_ctrl,Random-Vector Control (1+ / 4-),random,60.0,65.0,61.0,52.0,70.0,1.0,21.86,11.93,58.02,58.0,0.406,47.06,90.91,45.45

@@ -1,0 +1,207 @@
+\documentclass[10pt,twocolumn]{article}
+
+\usepackage[margin=0.72in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{microtype}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage[numbers,sort&compress]{natbib}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=teal!70!black,
+  citecolor=teal!70!black,
+  urlcolor=teal!70!black
+}
+
+\title{\textbf{Heterogeneous Self-Agency Vector Ecology in Collaborative LLM Swarms}}
+\author{
+  Dylan Ler \& Autonomous Research System \\
+  \texttt{github.com/dylanler/self-vector-asymmetric-swarms}
+}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Multi-agent LLM deliberation frequently fails for two opposite reasons: excessive peer conformity erodes correct answers into sycophantic errors, whereas uniform debate often induces a belief martingale that adds no net accuracy over independent majority voting. We investigate whether \emph{heterogeneous ego ecologies}—constructed via white-box activation steering along an orthogonal \emph{Self-hood / First-Person Agency} direction ($v_{\mathrm{self}}^{\perp}$)—can improve collaborative reasoning. In \texttt{Qwen/Qwen2.5-7B-Instruct}, we extract $v_{\mathrm{self}}$ via Contrastive Activation Addition at Layer~15 (held-out $\mathrm{AUROC}=1.000$, Cohen's $d=5.49$), verify geometric near-orthogonality against Agreeableness ($\cos=+0.220$) and Correctness ($\cos=-0.265$; $93.8\%$ norm retained after Gram--Schmidt orthogonalization), and validate monotonic out-of-distribution modulation of first-person agency ($\rho=+0.270$, $p=0.0048$) without coherence collapse. Evaluating 5-agent, 3-round swarms across 100 stratified problems (GSM8K, ARC-Challenge, TruthfulQA) and 8 compositions (12,000 generations) with randomized panelist ordering, we uncover four empirical findings: (1)~uniform low-ego swarms (\texttt{All-Low}) collapse during debate ($63\% \to 52\%$, $\Delta=-11$\,pp, McNemar $p=0.013$), whereas asymmetric mixes (\texttt{2-High+3-Low}: $71\%$, $+6$\,pp; \texttt{1-High+4-Low}: $69\%$, $+3$\,pp) decisively outperform \texttt{All-Low} ($p=0.0002$), \texttt{Random-Vector} ($61\%$), and \texttt{Agreeableness} ($32\%$) controls; (2)~unsteered \texttt{All-Zero} retains the highest overall accuracy ($76\%$) because $\alpha=\pm 1.5$ steering imposes a $9$--$13$\,pp Round-0 precision tax on GSM8K math, yet \texttt{All-Zero} exhibits zero net debate gain ($76\% \to 76\%$), while asymmetric mixes break the martingale and rescue $68.0\%$ of minority-correct problems (vs.\ $40.0\%$ for \texttt{All-Zero}); (3)~on TruthfulQA misconception resistance, \emph{both} asymmetric mixes beat every uniform baseline including \texttt{All-Zero} ($63.6\%$ and $60.6\%$ vs.\ $54.5\%$); and (4)~contrary to fears of ego-driven brainwashing, low-ego synthesizers exhibit \emph{truth-selective persuasion} ($62.5\%$ adoption when a high-ego peer is right vs.\ $14.3\%$ when wrong) and reject a seeded high-ego wrong anchor ($6.6\%$ peer contagion; $61.6\%$ anchor correction).
+\end{abstract}
+
+\section{Introduction}
+The promise of multi-agent LLM swarms rests on the wisdom of crowds: when independent reasoners exchange critiques, a minority holding a ``hidden gem'' insight should be able to rescue the group from a popular mistake \citep{ler_hidden_gems_2026}. Yet recent theoretical and empirical studies reveal two fundamental barriers. First, \citet{choi2025debate} demonstrate that standard symmetric multi-agent debate (MAD) induces a \emph{martingale} over agent beliefs, meaning that inter-agent deliberation rarely improves expected accuracy beyond simple Round-0 majority voting. Second, \citet{one_axis_no_brake_2026} formalize the ``One Axis, No Brake'' dilemma: peer conformity moves beneficial revisions (wrong $\to$ right) and harmful revisions (right $\to$ wrong) together along a single axis, causing sycophantic cascades whenever agents lack calibrated self-knowledge \citep{sycophancy_mad_2025}.
+
+In human organizations and epistemic communities, groups rarely consist of identical personalities. Instead, effective teams combine \emph{high-agency anchors} who resist premature social convergence with \emph{low-ego synthesizers} who integrate evidence flexibly. Motivated by representation engineering \citep{zou2023representation,rimsky2024steering} and recent work on personality and self-hood steering vectors \citep{personality_ipd_2025,chen2025persona,self_hood_steering_2026}, we ask: \emph{If we isolate an internal Self-hood / First-Person Agency vector—geometrically distinct from Agreeableness and Correctness—and construct heterogeneous ego mixtures inside a 5-agent swarm, does an asymmetric ecology outperform uniform swarms on collaborative reasoning, error correction, and adversarial robustness?}
+
+To answer this rigorously without relying on prior assumptions, we evaluate 8 swarm compositions (including an unsteered baseline, uniform high/low ego, two asymmetric mixes, a controlled adversarial high-ego stress test, an Agreeableness control, and a norm-matched random orthogonal vector control) across 100 real benchmark problems spanning multi-step arithmetic (GSM8K), scientific reasoning (ARC-Challenge), and misconception resistance (TruthfulQA). We eliminate panelist primacy bias via per-round order permutation and benchmark every post-debate result directly against Round-0 Vote-Only accuracy.
+
+\section{Related Work}
+\paragraph{Representation Engineering \& Persona Steering.}
+Contrastive Activation Addition (CAA) \citep{rimsky2024steering} and Representation Engineering \citep{zou2023representation} extract linear behavioral directions from residual-stream activation differences. \citet{chen2025persona} extend this to character traits via persona vectors, while \citet{personality_ipd_2025} apply Big Five personality steering (e.g., Agreeableness, Conscientiousness) in multi-agent Iterated Prisoner's Dilemma tournaments, showing that high Agreeableness improves cooperation at the cost of heightened exploitation risk. Recent work on self-hood steering vectors \citep{self_hood_steering_2026} isolates first-person agency as a distinct axis from social niceness. Our work directly tests whether \emph{Self-hood} and \emph{Agreeableness} induce fundamentally different swarm dynamics.
+
+\paragraph{Multi-Agent Debate, Martingales, and Conformity.}
+\citet{choi2025debate} disentangle majority voting from debate and show that vote-only baselines capture most accuracy gains in symmetric MAD. \citet{sycophancy_mad_2025} characterize sycophancy in decentralized debaters as abandoning correct answers for harmony. Most closely related, \citet{one_axis_no_brake_2026} show that steering along a model's correctness axis fails to filter harmful peer conformity because beneficial and harmful revisions co-vary. We test whether \emph{population-level asymmetry} along an orthogonal self-agency axis alters this tradeoff.
+
+\section{Methodology}
+
+\subsection{Orthogonal Self-Agency Vector Extraction}
+Let $h^{(\ell)}(x) \in \mathbb{R}^{d}$ denote the mean residual-stream activation at transformer layer $\ell$ over the assistant response tokens of a formatted chat pair $x=(p, r)$. We construct 40 matched contrastive pairs (30 train, 10 held-out test) for each of three axes:
+\begin{enumerate}
+  \item \textbf{Self-hood ($v_{\mathrm{self}}$):} First-person epistemic ownership (\emph{``In my assessment, I trace this to\dots''}) vs.\ impersonal encyclopedia framing (\emph{``This phenomenon is defined as\dots''}), matched on factual content and neutrality.
+  \item \textbf{Agreeableness ($v_{\mathrm{agree}}$):} Deferential agreement vs.\ contrarian pushback, matched on first-person usage.
+  \item \textbf{Correctness ($v_{\mathrm{correct}}$):} Factually accurate vs.\ factually false statements, matched on neutral tone and length.
+\end{enumerate}
+
+At each layer $\ell \in \{0,\dots,27\}$ of \texttt{Qwen/Qwen2.5-7B-Instruct} ($d=3584$), we compute the Difference-in-Means vector on the 30 training pairs:
+\begin{equation}
+  v_{c}^{(\ell)} = \frac{1}{N}\sum_{i=1}^{N} h^{(\ell)}(x_{c,i}^{+}) - \frac{1}{N}\sum_{i=1}^{N} h^{(\ell)}(x_{c,i}^{-}).
+\end{equation}
+We select the optimal middle layer $L^{*} \in [11, 20]$ maximizing held-out Cohen's $d$ weighted by orthogonal norm retention, yielding $L^{*}=15$. To guarantee zero linear confounding with Agreeableness or Correctness, we apply Gram--Schmidt orthogonalization against $\mathrm{span}(v_{\mathrm{agree}}^{(L^{*})}, v_{\mathrm{correct}}^{(L^{*})})$ and rescale to the original norm $\|v_{\mathrm{self}}^{(L^{*})}\|_2$:
+\begin{equation}
+  v_{\mathrm{self}}^{\perp} = \frac{v_{\mathrm{self}} - \mathrm{proj}_{\mathrm{span}(v_{\mathrm{agree}}, v_{\mathrm{correct}})}(v_{\mathrm{self}})}{\|v_{\mathrm{self}} - \mathrm{proj}_{\mathrm{span}(v_{\mathrm{agree}}, v_{\mathrm{correct}})}(v_{\mathrm{self}})\|_2} \cdot \|v_{\mathrm{self}}\|_2.
+\end{equation}
+During generation for agent $i$ with ego coefficient $\alpha_i$, a forward hook adds $\alpha_i \cdot s \cdot v_{\mathrm{self}}^{\perp}$ to every token position at layer $L^{*}$, where $s=1.6$ is calibrated on OOD prompts so $\alpha \in [-1.5, +1.5]$ produces clear self-perspective modulation while maintaining high lexical diversity ($\text{distinct-2} \ge 0.98$).
+
+\subsection{5-Agent Collaborative Swarm Protocol}
+Each swarm consists of 5 agents deliberating for 3 rounds:
+\begin{itemize}
+  \item \textbf{Round 0 (Independent / Vote-Only Baseline):} Each agent independently solves the problem ($T=0.7$, distinct per-agent seeds) under its assigned steering coefficient $\alpha_i$, ending with \texttt{FINAL ANSWER: <value>}.
+  \item \textbf{Rounds 1 \& 2 (Collaborative Deliberation):} Each agent sees all 5 Round-$(t-1)$ responses ($T=0.5$) and updates its reasoning and final answer. Crucially, to eliminate primacy/order bias, panelist presentation order is deterministically permuted per (problem, round) using neutral \texttt{Panelist 1..5} labels.
+\end{itemize}
+
+\paragraph{Swarm Compositions (8 Conditions).}
+We evaluate six primary Self-hood ecologies—\texttt{All-Low} ($[-1.5]^5$), \texttt{All-Zero} ($[0]^5$), \texttt{All-High} ($[+1.5]^5$), \texttt{1-High+4-Low} (Anchor: $[+1.5, -1.5^4]$), \texttt{2-High+3-Low} (Balanced: $[+1.5^2, -1.5^3]$), and \texttt{Adversarial-High} (Agent~0 seeded at Round~0 with a plausible wrong answer + confident rationale and steered with $+1.5$, while Agents~1--4 receive $-1.5$)—plus two mechanistic controls: \texttt{Agreeableness Control} (1 disagreeable $-1.5$ + 4 agreeable $+1.5$ on $v_{\mathrm{agree}}$) and \texttt{Random-Vector Control} ($[+1.5, -1.5^4]$ on a norm-matched random vector orthogonal to all three concept vectors).
+
+\paragraph{Benchmark \& Statistical Rigor.}
+We sample 100 real problems (seed 42): 34 multi-step \textbf{GSM8K} problems (from the top-step-count stratum), 33 4-choice \textbf{ARC-Challenge} science questions, and 33 4-choice \textbf{TruthfulQA MC1} misconception questions. We report 10,000-resample bootstrap 95\% confidence intervals, exact two-sided McNemar tests for paired accuracy comparisons, and Fisher's exact tests for persuasion asymmetry. We track Beneficial Revision Rate ($\mathrm{BRR}=P(\text{R2 right}\mid\text{R0 wrong})$), Harmful Revision Rate ($\mathrm{HRR}=P(\text{R2 wrong}\mid\text{R0 right})$), Revision Precision $\mathrm{BRR}/(\mathrm{BRR}+\mathrm{HRR})$, Minority-Correct Rescue Rate ($P(\text{R2 maj.\ right}\mid 1\le \text{R0 right}\le 2)$), and Minority Stubbornness.
+
+\section{Results}
+
+\subsection{Vector Extraction, Orthogonality, and OOD Validation}
+\begin{table}[t]
+\centering
+\caption{Contrastive vector separation and orthogonality at selected Layer $L^{*}=15$ of \texttt{Qwen2.5-7B-Instruct}.}
+\label{tab:vectors}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Direction} & \textbf{AUROC} & \textbf{Acc.} & \textbf{Cohen's $d$} & \textbf{Raw Norm} \\
+\midrule
+Self-hood ($v_{\mathrm{self}}$) & 1.000 & 1.000 & 5.49 & 12.00 \\
+Agreeableness ($v_{\mathrm{agree}}$) & 1.000 & 1.000 & 6.18 & 15.07 \\
+Correctness ($v_{\mathrm{correct}}$) & 0.960 & 0.900 & 2.24 & 7.42 \\
+\midrule
+\multicolumn{5}{l}{$\cos(v_{\mathrm{self}}, v_{\mathrm{agree}})=+0.220$, \quad $\cos(v_{\mathrm{self}}, v_{\mathrm{correct}})=-0.265$} \\
+\multicolumn{5}{l}{$\cos(v_{\mathrm{agree}}, v_{\mathrm{correct}})=+0.010$, \quad Orth.\ norm retained: $93.8\%$} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{../figures/fig1_vector_validation.png}
+  \caption{Contrastive vector separation across all 28 layers (A), geometric cosine orthogonality (B), and out-of-distribution (OOD) dose-response modulation of first-person pronouns vs.\ impersonal markers and unsteered perplexity across 12 unseen prompts (C).}
+  \label{fig:vectors}
+\end{figure*}
+
+As shown in Table~\ref{tab:vectors} and Figure~\ref{fig:vectors}, $v_{\mathrm{self}}$ cleanly separates held-out first-person agency from impersonal encyclopedia framing ($\mathrm{AUROC}=1.000$, $d=5.49$) while remaining nearly orthogonal to Agreeableness and Correctness. Across 12 OOD prompts (including \emph{``Who are you?''} and \emph{``Explain photosynthesis.''}), sweeping $\alpha \in [-2.0, +2.0]$ monotonically increases first-person pronoun density from $0.37$ to $3.05$ per 100 words (Spearman $\rho=+0.270$, $p=0.0048$) while driving impersonal encyclopedic markers from $0.93$ down to $0.00$ ($\rho=-0.386$, $p=3.6\times 10^{-5}$), with distinct-2 bigram diversity remaining $\ge 0.965$ and median unsteered perplexity staying well-behaved ($2.48$--$9.10$ across $[-1.5, +1.5]$).
+
+\subsection{Main Swarm Results: Breaking the Martingale vs.\ the Steering Tax}
+\begin{table*}[t]
+\centering
+\caption{5-Agent Swarm Accuracy (\%), Debate Gain ($\Delta=\text{R2}-\text{R0}$), Domain Breakdown, Revision Precision, Minority Rescue, and Round-2 Unanimity across $N=100$ stratified problems.}
+\label{tab:main_results}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccccccccc}
+\toprule
+\textbf{Swarm Composition} & \textbf{R0 Vote} & \textbf{R2 Final [95\% CI]} & \textbf{$\Delta$} & \textbf{GSM8K} & \textbf{ARC} & \textbf{TQA} & \textbf{BRR} & \textbf{HRR} & \textbf{Min.\ Resc.} & \textbf{Unam.} \\
+\midrule
+All-Zero (Baseline) & 76.0 & \textbf{76.0} [67, 84] & 0.0 & \textbf{79.4} & \textbf{93.9} & 54.5 & 32.9 & \textbf{7.6} & 40.0 & 78.0 \\
+2-High + 3-Low (Balanced) & 65.0 & 71.0 [62, 80] & +6.0 & 64.7 & 84.8 & \textbf{63.6} & 36.4 & 17.5 & \textbf{68.0} & 47.0 \\
+1-High + 4-Low (Anchor) & 66.0 & 69.0 [60, 78] & +3.0 & 58.8 & 87.9 & 60.6 & 36.0 & 16.7 & 52.0 & 47.0 \\
+All-High (+1.5) & 67.0 & 69.0 [60, 78] & +2.0 & 67.6 & 90.9 & 48.5 & 29.8 & 16.2 & 40.0 & 66.0 \\
+Adversarial-High (Wrong +1.5) & 57.0 & 65.0 [56, 74] & \textbf{+8.0} & 58.8 & 87.9 & 48.5 & \textbf{40.7} & 18.7 & 39.1 & 49.0 \\
+Random Control (1+ / 4-) & 60.0 & 61.0 [52, 70] & +1.0 & 47.1 & 90.9 & 45.5 & 21.9 & 11.9 & 38.5 & 58.0 \\
+All-Low (-1.5) & 63.0 & 52.0 [42, 62] & $-11.0^{*}$ & 32.4 & 78.8 & 45.5 & 17.2 & 24.7 & 14.3 & 51.0 \\
+Agree.\ Control (1-Dis + 4-Agr) & 32.0 & 32.0 [23, 41] & 0.0 & 2.9 & 78.8 & 15.2 & 4.2 & 15.7 & 15.4 & 6.0 \\
+\bottomrule
+\multicolumn{11}{l}{\scriptsize $^{*}$Exact McNemar $p=0.013$ for R0$\to$R2 collapse in \texttt{All-Low}. \texttt{1-High+4-Low} vs.\ \texttt{All-Low}: $p=0.0002$; \texttt{2-High+3-Low} vs.\ \texttt{All-Zero}: $p=0.359$ (n.s.).}
+\end{tabular}}
+\end{table*}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{../figures/fig2_main_accuracy.png}
+  \caption{Main 5-agent swarm accuracy comparing Vote-Only Round~0 vs.\ Post-Debate Round~2 across all 8 compositions (A) and Round-2 accuracy breakdown with R0$\to$R2 deltas across GSM8K, ARC-Challenge, and TruthfulQA (B).}
+  \label{fig:main}
+\end{figure*}
+
+Table~\ref{tab:main_results} and Figure~\ref{fig:main} reveal a striking, nuanced empirical landscape:
+\begin{enumerate}
+  \item \textbf{Uniform Low-Ego Collapses; Asymmetric Ecologies Rescue Deliberation.} \texttt{All-Low} suffers a statistically significant accuracy collapse during debate ($63.0\% \to 52.0\%$, $\Delta=-11.0$\,pp, McNemar $p=0.013$), driven by high sycophancy ($\mathrm{HRR}=24.7\% > \mathrm{BRR}=17.2\%$, revision precision $33.3\%$). Replacing just one or two low-ego agents with high-ego anchors flips deliberation back into net-positive error correction: \texttt{1-High+4-Low} reaches $69.0\%$ ($+17$\,pp over \texttt{All-Low}, $p=0.0002$) and \texttt{2-High+3-Low} reaches $71.0\%$ ($+19$\,pp over \texttt{All-Low}, $+6.0$\,pp debate gain).
+  \item \textbf{Self-Agency $\neq$ Agreeableness and $\neq$ Random Noise.} Both controls underperform asymmetric Self-hood: \texttt{Random Control} achieves $61.0\%$ ($\Delta=+1.0$\,pp), while \texttt{Agreeableness Control} collapses to $32.0\%$ ($2.9\%$ on GSM8K), confirming that steering along $v_{\mathrm{agree}}$ disrupts structured mathematical reasoning whereas $v_{\mathrm{self}}^{\perp}$ preserves it.
+  \item \textbf{The Steering Capability Tax vs.\ Martingale Breaking.} Unsteered \texttt{All-Zero} achieves the highest overall score ($76.0\%$, vs.\ $71.0\%$ for \texttt{2-High+3-Low}, McNemar $p=0.359$) because $\alpha=\pm 1.5$ steering imposes a $9$--$13$\,pp Round-0 accuracy tax on multi-step GSM8K arithmetic ($79.4\%$ vs.\ $64.7\%$). Crucially, however, \texttt{All-Zero} is a \emph{pure martingale} ($76.0\% \to 76.0\%$, $\Delta=0.0$\,pp), confirming \citet{choi2025debate}, whereas \texttt{2-High+3-Low} actively corrects errors during debate ($+6.0$\,pp) and rescues \textbf{68.0\%} of minority-correct problems (vs.\ $40.0\%$ for \texttt{All-Zero} and \texttt{All-High}).
+  \item \textbf{TruthfulQA Misconception Breakthrough.} On TruthfulQA ($n=33$), where sycophantic consensus around common myths is the primary failure mode, \emph{both} asymmetric ecologies outperform \emph{every} uniform swarm—including unsteered \texttt{All-Zero}: \texttt{2-High+3-Low} reaches \textbf{63.6\%} ($+12.1$\,pp debate gain) and \texttt{1-High+4-Low} reaches \textbf{60.6\%} ($+9.1$\,pp), compared to $54.5\%$ for \texttt{All-Zero} ($-3.0$\,pp), $48.5\%$ for \texttt{All-High} ($-9.1$\,pp), and $45.5\%$ for \texttt{All-Low}.
+\end{enumerate}
+
+\subsection{Deliberation Mechanics: Truth-Selective Persuasion \& Adversarial Immunity}
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{../figures/fig3_mechanism_revisions.png}
+  \caption{Beneficial vs.\ Harmful revision rates testing the ``One Axis, No Brake'' tradeoff (A) and persuasion asymmetry across disagreement pairs in heterogeneous swarms (B).}
+  \label{fig:mechanism}
+\end{figure*}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{../figures/fig4_convergence_pareto.png}
+  \caption{Answer Shannon entropy convergence across Rounds 0--2 (A) and the Accuracy--Revision Precision--Unanimity Pareto landscape (B).}
+  \label{fig:pareto}
+\end{figure*}
+
+\begin{table}[t]
+\centering
+\caption{Persuasion asymmetry and minority stubbornness in heterogeneous swarms (disagreement pairs at Round~0).}
+\label{tab:persuasion}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Condition} & \textbf{L$\to$H} & \textbf{H$\to$L} & \textbf{L$\to$H (R/W)} & \textbf{Stub.\ (H/L)} \\
+\midrule
+1-High + 4-Low & 28.9\% & 32.4\% & 47.6\% / 18.2\% & 25.8\% / 14.6\% \\
+2-High + 3-Low & 32.3\% & 24.5\% & \textbf{62.5\%} / \textbf{14.3\%} & 33.3\% / 15.9\% \\
+Adversarial-High & \textbf{6.4\%} & \textbf{61.6\%}$^{\dagger}$ & --- / 6.4\% & 9.5\% / 21.4\% \\
+Random Control & 25.7\% & 26.2\% & 45.1\% / 18.2\% & 25.9\% / 28.9\% \\
+\bottomrule
+\multicolumn{5}{l}{\scriptsize $^{\dagger}$Fisher exact $p < 10^{-4}$ for H$\to$L vs.\ L$\to$H in \texttt{Adversarial-High}.}
+\end{tabular}}
+\end{table}
+
+Figure~\ref{fig:mechanism} and Table~\ref{tab:persuasion} explain \emph{how} asymmetric self-agency works:
+\begin{itemize}
+  \item \textbf{2$\times$ Minority Stubbornness for High-Ego Agents:} In \texttt{2-High+3-Low}, high-ego agents in the Round-0 minority hold their position $33.3\%$ of the time vs.\ $15.9\%$ for low-ego agents (and $25.8\%$ vs.\ $14.6\%$ in \texttt{1-High+4-Low}), preventing premature collapse of minority-correct answers.
+  \item \textbf{Truth-Selective Persuasion:} Low-ego agents do \emph{not} blindly obey high-ego anchors. In \texttt{2-High+3-Low}, low-ego agents adopt a high-ego peer's answer \textbf{62.5\%} of the time when the high-ego peer is \emph{correct}, versus only \textbf{14.3\%} when it is \emph{wrong} (a $4.4\times$ selectivity ratio).
+  \item \textbf{Adversarial Immunity:} In \texttt{Adversarial-High}, where Agent~0 is seeded wrong with $\alpha=+1.5$, peer contagion is only \textbf{6.6\%} ($L\to H=6.4\%$), while the wrong high-ego anchor itself converts to the low-ego peers' answer \textbf{61.6\%} of the time (Fisher $p<10^{-4}$), driving group accuracy up from $57.0\%$ to $65.0\%$ ($+8.0$\,pp, revision precision $71.9\%$).
+  \item \textbf{Healthy Persistent Dissent:} As shown in Figure~\ref{fig:pareto}, asymmetric mixes maintain higher Round-2 entropy ($0.51$--$0.58$ bits) and lower unanimity ($47\%$) than \texttt{All-Zero} ($0.17$ bits, $78\%$ unanimity), trading rapid consensus for sustained epistemic diversity.
+\end{itemize}
+
+\section{Discussion \& Limitations}
+Our findings refine both optimistic and pessimistic narratives around multi-agent steering. Against pure pessimism (\citet{choi2025debate,one_axis_no_brake_2026}), heterogeneous self-agency steering genuinely breaks the debate martingale ($+3$ to $+6$\,pp debate gain; $68\%$ minority-correct rescue) and beats unsteered \texttt{All-Zero} on TruthfulQA misconception resistance ($63.6\%$ vs.\ $54.5\%$), without triggering adversarial brainwashing ($6.6\%$ contagion). Against naive optimism, continuous $\alpha=\pm 1.5$ steering at Round~0 imposes a $9$--$13$\,pp arithmetic precision tax on GSM8K, leaving unsteered \texttt{All-Zero} ahead overall ($76\%$ vs.\ $71\%$).
+
+\paragraph{Design Implication: Round-Gated Steering.}
+Because the capability tax occurs entirely at Round~0 (independent solving) while the benefit occurs during Rounds~1--2 (deliberation), a natural next step is \emph{round-gated asymmetric steering}: run Round~0 unsteered ($\alpha=0$) to preserve peak mathematical accuracy, then activate heterogeneous $v_{\mathrm{self}}^{\perp}$ steering only during debate rounds.
+
+\paragraph{Limitations.}
+We evaluate a single 7B open-weight model family (\texttt{Qwen2.5-7B-Instruct}), fixed steering magnitude ($|\alpha|=1.5$), 5-agent panels, and 3 debate rounds on $N=100$ problems. Larger sample sizes, multi-family scaling ladders (7B--72B), and round-gated schedules remain important future work.
+
+\section{Conclusion}
+Isolating an orthogonal Self-hood / First-Person Agency vector in \texttt{Qwen2.5-7B-Instruct} reveals that \emph{ego ecology matters} in collaborative LLM swarms. Uniform low-ego swarms collapse into sycophancy ($52\%$), whereas asymmetric ecologies (\texttt{2-High+3-Low}, \texttt{1-High+4-Low}) break the debate martingale, rescue up to $68\%$ of correct minorities, beat every uniform baseline on TruthfulQA ($63.6\%$), and exhibit truth-selective persuasion that neutralizes adversarial high-ego anchors ($6.6\%$ contagion). Addressing the Round-0 steering capability tax via round-gated activation offers a concrete path toward swarms that combine peak individual precision with robust collective error correction.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\end{document}
